@@ -95,6 +95,62 @@ img, iframe, table, pre {
   margin-right: auto;
   object-position: center center;
 }
+
+/* ============================================================
+   FIX SOSIAL MEDIA
+   Tujuan: Memastikan tombol sosial media (YouTube, Facebook,
+   Instagram, TikTok) selalu bisa diklik dan membuka link.
+   TIDAK mengubah tampilan/layout lain.
+   ============================================================ */
+
+/* 1. Perbaiki html/body agar tidak memblokir klik anchor.
+      overflow-x:hidden + position:relative sering membuat
+      anchor di dalam sticky container tidak bisa diklik.
+      overflow-x:clip lebih aman (tidak buat scroll container). */
+html, body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+body {
+  position: static !important;
+}
+
+/* Fallback untuk browser lama yang tidak dukung overflow-x:clip */
+@supports not (overflow-x: clip) {
+  html, body {
+    overflow-x: hidden;
+  }
+}
+
+/* 2. Pastikan semua tombol sosial media bisa diklik */
+a[href*="youtube.com"],
+a[href*="facebook.com"],
+a[href*="instagram.com"],
+a[href*="tiktok.com"] {
+  position: relative;
+  z-index: 10;
+  cursor: pointer;
+  pointer-events: auto !important;
+  text-decoration: none;
+  display: flex;
+}
+
+/* 3. Anak-anak elemen di dalam link tidak menangkap klik,
+      supaya klik selalu diteruskan ke <a> */
+a[href*="youtube.com"] *,
+a[href*="facebook.com"] *,
+a[href*="instagram.com"] *,
+a[href*="tiktok.com"] * {
+  pointer-events: none;
+}
+
+/* 4. Sidebar container diberi z-index lebih tinggi
+      agar tidak tertutup elemen lain */
+.bg-white.rounded-2xl.shadow-lg.border.border-gray-100.p-5.sticky {
+  position: sticky;
+  z-index: 20;
+}
+/* ===================== END FIX SOSIAL MEDIA ===================== */
 </style>
 </head>
 <body class="text-gray-800 antialiased overflow-x-hidden w-full">
@@ -1009,6 +1065,57 @@ async function deleteData(sheet,id){
  if(sheet==='Gallery')loadGallery();
  if(sheet==='Documents')loadDocuments();
 }
+
+/* ============================================================
+   FIX SOSIAL MEDIA (JavaScript)
+   Tujuan: Fallback jika CSS saja belum cukup.
+   - Memastikan target & rel benar
+   - Membuka link manual jika browser/handler lain memblokir
+   TIDAK mengubah konten/halaman lain.
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var SOCIAL_SELECTOR =
+    'a[href*="youtube.com"], a[href*="facebook.com"], a[href*="instagram.com"], a[href*="tiktok.com"]';
+
+  function fixSocialLinks() {
+    var links = document.querySelectorAll(SOCIAL_SELECTOR);
+
+    links.forEach(function (link) {
+      if (link.dataset.socialFixed === '1') return;
+      link.dataset.socialFixed = '1';
+
+      link.setAttribute('target', '_blank');
+      link.setAttribute('rel', 'noopener noreferrer');
+
+      link.addEventListener(
+        'click',
+        function (e) {
+          var href = link.getAttribute('href');
+          if (!href) return;
+
+          setTimeout(function () {
+            if (e.defaultPrevented) {
+              window.open(href, '_blank', 'noopener,noreferrer');
+            }
+          }, 0);
+        },
+        false
+      );
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', fixSocialLinks);
+  } else {
+    fixSocialLinks();
+  }
+
+  window.addEventListener('load', fixSocialLinks);
+  setTimeout(fixSocialLinks, 500);
+  setTimeout(fixSocialLinks, 1500);
+})();
 </script>
 </body>
 </html>
